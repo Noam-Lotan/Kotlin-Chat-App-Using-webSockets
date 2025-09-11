@@ -18,29 +18,13 @@ dependencies {
     implementation("io.ktor:ktor-client-core:$ktor_version")
     implementation("io.ktor:ktor-client-cio:$ktor_version")
     implementation("io.ktor:ktor-client-auth:$ktor_version")
+    implementation("io.ktor:ktor-client-websockets:$ktor_version")
     implementation("io.ktor:ktor-client-content-negotiation:$ktor_version")
     implementation("io.ktor:ktor-serialization-kotlinx-json:$ktor_version")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$serialization_version")
-    implementation("io.ktor:ktor-client-websockets:${ktor_version}")
 
-
-    implementation("org.slf4j:slf4j-api:2.0.9")
-    implementation("ch.qos.logback:logback-classic:1.4.14") // Logback implementation
-
-    testImplementation(kotlin("test"))
-
-    testImplementation("org.junit.jupiter:junit-jupiter:5.9.2")
-    testImplementation("org.junit.jupiter:junit-jupiter-engine:5.9.2")
-
-    // Mockito for mocking
-    testImplementation("org.mockito:mockito-core:5.1.1")
-    testImplementation("org.mockito.kotlin:mockito-kotlin:4.1.0")
-
-    // Coroutines testing
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.6.4")
-
-    // AssertJ for fluent assertions
-    testImplementation("org.assertj:assertj-core:3.24.2")
+    // RabbitMQ
+    implementation("com.rabbitmq:amqp-client:5.20.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
 }
 
 kotlin {

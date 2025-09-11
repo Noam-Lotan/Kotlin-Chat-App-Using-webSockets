@@ -15,20 +15,13 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.serialization.kotlinx.json.*
 import kotlinx.serialization.json.*
-import io.ktor.client.plugins.websocket.*
-import io.ktor.http.HttpMethod
-import io.ktor.websocket.Frame
-import io.ktor.websocket.readText
-import io.ktor.websocket.*
 import kotlinx.coroutines.*
 import java.util.Scanner
-//fasfa3
+
 object NetworkClient {
     private const val HOST = "127.0.0.1"
     private const val PORT = 8080
     private const val BASE_URL = "http://$HOST:$PORT"
-
-    private var client: HttpClient? = null
 
     fun initialize() {
         // Initial setup if needed
@@ -42,7 +35,6 @@ object NetworkClient {
                 setBody(User(username, password))
             }
             println(response.bodyAsText())
-            // TODO: Add check if register was successful
         } catch (e: Exception) {
             println("Registration failed: ${e.message}")
         } finally {
@@ -66,24 +58,20 @@ object NetworkClient {
     }
 
     suspend fun startChatSession(username: String, password: String) {
-        val wsClient = createWebSocketClient(username, password)
+        val rabbitManager = RabbitManager(username)
         try {
+            rabbitManager.initialize()
+            println("Connected to RabbitMQ chat. Type your messages:")
+
             runBlocking {
-                wsClient.webSocket(
-                    method = HttpMethod.Get,
-                    host = HOST,
-                    port = PORT,
-                    path = "/chat"
-                ) {
-                    val receiveJob = launchReceiveLoop()
-                    val sendJob = launchSendLoop()
-                    joinAll(receiveJob, sendJob)
-                }
+                val receiveJob = launchReceiveLoop(rabbitManager)
+                val sendJob = launchSendLoop(rabbitManager)
+                joinAll(receiveJob, sendJob)
             }
         } catch (e: Exception) {
             println("Chat session error: ${e.message}")
         } finally {
-            wsClient.close()
+            rabbitManager.close()
         }
     }
 
@@ -109,44 +97,25 @@ object NetworkClient {
         }
     }
 
-    private fun createWebSocketClient(username: String, password: String): HttpClient {
-        return HttpClient(CIO) {
-            install(Auth) {
-                basic {
-                    credentials { BasicAuthCredentials(username, password) }
-                    sendWithoutRequest { true }
-                }
-            }
-            install(WebSockets)
-            install(ContentNegotiation) {
-                json(Json { isLenient = true })
-            }
-        }
-    }
-
-    private fun DefaultClientWebSocketSession.launchReceiveLoop() = launch {
+    private fun launchReceiveLoop(rabbitManager: RabbitManager) = CoroutineScope(Dispatchers.IO).launch {
         try {
-            for (frame in incoming) {
-                when (frame) {
-                    is Frame.Text -> println(frame.readText())
-                    is Frame.Close -> {
-                        println("Connection closed by server")
-                        return@launch
-                    }
-                    else -> {}
-                }
+            val messageReceiver = rabbitManager.subscribeToMessages()
+            for (message in messageReceiver) {
+                println(message.message)
             }
         } catch (e: Exception) {
             println("Receive loop error: ${e.message}")
         }
     }
 
-    private fun DefaultClientWebSocketSession.launchSendLoop() = launch {
+    private fun launchSendLoop(rabbitManager: RabbitManager) = CoroutineScope(Dispatchers.IO).launch {
         val scanner = Scanner(System.`in`)
         try {
             while (isActive) {
                 val input = scanner.nextLine()
-                send(input)
+                if (input.isNotBlank()) {
+                    rabbitManager.publishMessage(input)
+                }
             }
         } catch (e: Exception) {
             println("Send loop error: ${e.message}")

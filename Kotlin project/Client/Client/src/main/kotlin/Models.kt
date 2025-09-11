@@ -18,3 +18,7 @@ enum class MenuOption(val value: Int, val description: String) {
         }
     }
 }
+
+@Serializable
+data class MessageResponse(val message: String)
+

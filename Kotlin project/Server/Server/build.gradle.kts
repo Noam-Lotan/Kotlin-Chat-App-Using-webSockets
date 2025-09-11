@@ -51,7 +51,12 @@ dependencies {
     testImplementation("io.ktor:ktor-server-tests-jvm:2.3.12") // use the same Ktor version as your app
     testImplementation("org.jetbrains.kotlin:kotlin-test")
 
+    //rabbitmq
+    implementation("com.rabbitmq:amqp-client:5.20.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
+
 }
+
 
 tasks.test {
     useJUnitPlatform()
